@@ -19,6 +19,33 @@ fi
 
 cp -p "$ROOT/hypr/bindings.lua" "$HOME/.config/hypr/bindings.lua"
 
+# Make the personal skill discoverable in the same global skill directories
+# as Omarchy's built-in skills, without modifying the Omarchy package.
+skill="$ROOT/skills/omarchy-preferences"
+link_preferences_skill() {
+  skills_dir=$1
+  target="$skills_dir/omarchy-preferences"
+  mkdir -p "$skills_dir"
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "$skill" ]; then
+    return
+  fi
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    printf 'Keeping existing skill at %s (not replaced).\n' "$target" >&2
+    return
+  fi
+  ln -s "$skill" "$target"
+}
+
+for skills_dir in "$HOME/.agents/skills" "$HOME/.claude/skills" \
+  "${CODEX_HOME:-$HOME/.codex}/skills" "$HOME/.pi/agent/skills" \
+  "$HOME/.gemini/config/skills" "$HOME/.hermes/skills"; do
+  link_preferences_skill "$skills_dir"
+done
+for profile in "$HOME"/.hermes/profiles/*; do
+  [ -d "$profile" ] || continue
+  link_preferences_skill "$profile/skills"
+done
+
 while read -r id url branch || [ -n "${id:-}" ]; do
   [ -n "${id:-}" ] || continue
   case $id in \#*) continue ;; esac
